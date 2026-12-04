@@ -9,7 +9,7 @@
 <style>
 /* VOICE: institucional e calmo, para conselheiros; números grandes, frases curtas.
    IDEA: a mesa de alocação do comitê: réguas que param no limite da CMN.
-   PICTURE: painel ao vivo com chance de meta em 100 futuros, leque de patrimônio e fronteira.
+   PICTURE: painel ao vivo com chance do objetivo em 100 futuros, leque de patrimônio e fronteira.
    COLOUR and TYPE: azul #1C54FF, laranja #FF7A30, navy #1C2541; Montserrat.
    LAYOUT: faixa navy com etapas; réguas à esquerda, resultado vivo à direita; empilha no celular. */
 :root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0E1322);--panel:light-dark(#FFFFFF,#161D31);--ink:light-dark(#1C2541,#EEF1F8);--muted:light-dark(#5A6382,#A3ACC7);--line:light-dark(#E3E7F0,#283150);--soft:light-dark(#E8EEFF,#1D2747);--blue:light-dark(#1C54FF,#6E92FF);--orange:#FF7A30;--navy:#1C2541;--ok:light-dark(#1F7A35,#6FD487);--bad:light-dark(#B4232F,#FF8A94);--ext:light-dark(#1C2541,#9FEEFF)}
@@ -60,6 +60,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:24px;padding-block:24px 40px;align-items:start}
+@media(max-width:1150px){.main{grid-template-columns:minmax(0,370px) minmax(0,1fr)}}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
 .ctrl{padding:22px;position:sticky;top:16px}
 @media(max-width:980px){.ctrl{position:static}}
@@ -95,6 +96,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .rfbar{height:10px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
 .rfbar i{display:block;height:100%;background:var(--c);width:calc(var(--p)*100%);transition:width .2s}
 .note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.obj{padding:12px 14px 6px;border-radius:12px;background:var(--soft);margin:16px 0 4px}
+.obj .rh output{color:#FF7A30}
 .tog{display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:var(--soft);cursor:pointer;font-size:14px;font-weight:600}
 .tog input{width:20px;height:20px;accent-color:var(--orange);flex:none}
 .tog small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
@@ -113,12 +116,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
     <div class="chips" id="presets"></div>
     <p class="note" style="margin:-10px 0 14px">As carteiras prontas são exemplos aleatórios, só para fins didáticos.</p>
     <div id="rows-est"></div>
+    <div class="obj"><div class="rh"><span class="dot" style="--c:#FF7A30"></span><b>Objetivo de retorno</b><span class="lim">real ao ano · de 2% a 8%</span><output class="objout num">6,00%</output></div>
+    <div class="ctl"><button class="pm" data-obj="-0.25" aria-label="Diminuir objetivo">−</button><div class="trk objtrk" style="--c:#FF7A30"><i class="fill"></i><input type="range" min="2" max="8" step="0.25" class="objin" aria-label="Objetivo de retorno"></div><button class="pm" data-obj="0.25" aria-label="Aumentar objetivo">+</button></div></div>
     <label class="tog"><input type="checkbox" id="crise"><span>Modo crise<small>Correlações domésticas sobem e as volatilidades aumentam</small></span></label>
     <div class="btns"><a class="btn" href="#tatica">Seguir para a tática →</a></div>
   </div>
   <div id="v-tat" hidden>
     <div id="scen"></div>
     <div class="tat" id="rows-tat"></div>
+    <div class="obj"><div class="rh"><span class="dot" style="--c:#FF7A30"></span><b>Objetivo de retorno</b><span class="lim">real ao ano · de 2% a 8%</span><output class="objout num">6,00%</output></div>
+    <div class="ctl"><button class="pm" data-obj="-0.25" aria-label="Diminuir objetivo">−</button><div class="trk objtrk" style="--c:#FF7A30"><i class="fill"></i><input type="range" min="2" max="8" step="0.25" class="objin" aria-label="Objetivo de retorno"></div><button class="pm" data-obj="0.25" aria-label="Aumentar objetivo">+</button></div></div>
     <div id="check"></div>
     <div class="btns" id="tat-btns"></div>
     <div id="reveal"></div>
@@ -127,8 +134,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 
 <style>
 .res{display:grid;gap:20px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.stats .st{padding:14px 12px}
+.stats .st{display:flex;flex-direction:column}
+.stats .st .k{flex:1;line-height:1.3}
+.stats .st .d{min-height:3.1em}
+.stats .st .v{font-size:clamp(17px,2vw,34px)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .st:last-child{grid-column:1/-1}}
 .st{padding:16px}
 .st .k{font-size:12.5px;font-weight:700;color:var(--muted)}
 .st .v{font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
@@ -169,21 +181,21 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
   <div class="stats" id="stats"></div>
   <div class="card meta">
     <div>
-      <h3>Chance de bater a meta</h3>
+      <h3>Chance de atingir o objetivo</h3>
       <div class="big num" id="p5">–</div>
-      <p id="p5t">dos futuros simulados superam 4,75% ao ano, acima da inflação, de 2026 a 2030.</p>
+      <p id="p5t">dos futuros simulados superam o objetivo de retorno, acima da inflação, de 2026 a 2030.</p>
       <div class="p1"><span id="p1t">Só em 2026: –</span><div class="bar"><i id="p1b"></i></div></div>
     </div>
     <div>
       <div class="dots" id="dots" role="img" aria-label="100 futuros simulados"></div>
-      <div class="legend"><span><i style="background:var(--blue)"></i>bate a meta</span><span><i style="background:var(--line)"></i>fica abaixo</span></div>
+      <div class="legend"><span><i style="background:var(--blue)"></i>atinge o objetivo</span><span><i style="background:var(--line)"></i>fica abaixo</span></div>
     </div>
   </div>
   <div class="card blk">
     <h3>Para onde o patrimônio pode ir</h3>
-    <p class="sub">Patrimônio real, base 100 hoje. Faixas: 90% e 50% dos futuros; linha laranja: a meta de 4,75% ao ano.</p>
+    <p class="sub">Patrimônio real, base 100 hoje. Faixas: 90% e 50% dos futuros; linha laranja: o objetivo de retorno.</p>
     <div class="fig" id="fan"><svg id="fansvg"></svg></div>
-    <div class="fut"><button class="btn ghost" id="sortear">Sortear um futuro</button><p id="futxt">Sorteie um caminho possível de 2026 a 2030 e veja se ele bate a meta.</p></div>
+    <div class="fut"><button class="btn ghost" id="sortear">Sortear um futuro</button><p id="futxt">Sorteie um caminho possível de 2026 a 2030 e veja se ele atinge o objetivo.</p></div>
   </div>
   <div class="two">
     <div class="card blk">
@@ -251,13 +263,13 @@ summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:
 details table{font-size:13px}
 .foot{color:var(--muted);font-size:12.5px;padding:0 0 90px}
 .mbar{display:none}
-@media(max-width:980px){.mbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--navy);color:#fff;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));gap:8px;box-shadow:0 -4px 16px rgba(0,0,0,.2)}.mbar div{font-size:11.5px;color:#C9D2EC;font-weight:600}.mbar b{display:block;color:#fff;font-size:19px;font-weight:800}}
+@media(max-width:980px){.mbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--navy);color:#fff;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));gap:8px;box-shadow:0 -4px 16px rgba(0,0,0,.2)}.mbar div{font-size:11.5px;color:#C9D2EC;font-weight:600}.mbar b{display:block;color:#fff;font-size:19px;font-weight:800}}
 @media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:8px 4px}}
 </style>
 <section class="wrap sum" id="v-sum" hidden></section>
 
 <footer class="wrap foot"><p id="altlink">No celular? Use a <a href="index.html" style="color:var(--blue);font-weight:700">versão para celular</a>.</p>Premissas hipotéticas e ilustrativas de retorno real para 2026–2030. As carteiras prontas são exemplos aleatórios, criados só para fins didáticos, e não representam a carteira de nenhum plano ou entidade. Não é projeção nem recomendação de investimento. Limites por segmento conforme a Resolução CMN nº 4.994/2022.</footer>
-<div class="mbar" aria-hidden="true"><div>Retorno 2026<b id="m1">–</b></div><div>Risco<b id="m2">–</b></div><div>Chance meta 5a<b id="m3">–</b></div></div>
+<div class="mbar" aria-hidden="true"><div>Ret. período a.a.<b id="m1">–</b></div><div>Risco<b id="m2">–</b></div><div>Ret./risco<b id="m4">–</b></div><div>Prob. de Atingir Obj. Ret.<b id="m3">–</b></div></div>
 
 <script>
 {
@@ -271,11 +283,12 @@ const SEG=[
 const CORR=[[1,.25,.55,.5,.05,-.3],[.25,1,.3,.15,-.2,-.1],[.55,.3,1,.45,-.05,-.15],[.5,.15,.45,1,.25,-.15],[.05,-.2,-.05,.25,1,-.25],[-.3,-.1,-.15,-.15,-.25,1]];
 const CC=[[1,.55,.75,.7,.05,-.5],[.55,1,.6,.5,-.2,-.3],[.75,.6,1,.65,-.05,-.35],[.7,.5,.65,1,.25,-.35],[.05,-.2,-.05,.25,1,-.25],[-.5,-.3,-.35,-.35,-.25,1]];
 const VOLC=[2.25,30.1,10.5,11.7,1.5,18.2];
-const META=4.75, YRS=[2026,2027,2028,2029,2030];
+const YRS=[2026,2027,2028,2029,2030];
 const PRE=[
  {id:'eq',n:'1/n (pesos iguais)',w:[18.75,18.75,18.75,18.75,15,10]},
  {id:'prev',n:'Previdência aberta 70/30',w:[70,25,0,0,0,5]},
  {id:'minvar',n:'Mínima variância',w:[81.2,0,0,0,15,3.8]},
+ {id:'mv',n:'Média-variância',w:[79.5,0.8,0,0,15,4.7]},
  {id:'rp',n:'Paridade de risco',w:[53.2,4.1,9.4,8.5,15,9.8]},
  {id:'maxr',n:'Máximo retorno',w:[0,70,10,20,0,0]}];
 const CUR=PRE.find(p=>p.id==='eq').w;
@@ -285,7 +298,7 @@ const SC=[
  {id:'cortes',t:'Ciclo de cortes de juros',d:'A inflação cede mais rápido que o esperado e o Banco Central acelera os cortes da Selic. O apetite por risco volta ao mercado local.',sig:['Selic ↓','Inflação ↓','Crédito mais barato'],sh:[1,12,3,6,0,-3]},
  {id:'recessao',t:'Recessão global',d:'Estados Unidos e China desaceleram ao mesmo tempo. As bolsas globais caem e as commodities perdem força.',sig:['Bolsas globais ↓','Commodities ↓','Dólar ↑'],sh:[0.5,-12,-3,-2,0,-8],cr:1},
  {id:'commod',t:'Boom de commodities',d:'A China volta a crescer forte, minério e petróleo sobem e o real se valoriza. As exportadoras puxam a bolsa brasileira.',sig:['Commodities ↑','Real ↑','Exportadoras ↑'],sh:[0.3,14,2,2,0,-6]},
- {id:'inflacao',t:'Inflação persistente',d:'O IPCA fica acima do teto da meta e os juros reais seguem altos por mais tempo. Empresas e imóveis sentem o custo do crédito.',sig:['IPCA ↑','Juros reais ↑','Margens ↓'],sh:[-0.5,-8,-2,-3,-0.5,1]},
+ {id:'inflacao',t:'Inflação persistente',d:'O IPCA fica acima do teto da meta de inflação e os juros reais seguem altos por mais tempo. Empresas e imóveis sentem o custo do crédito.',sig:['IPCA ↑','Juros reais ↑','Margens ↓'],sh:[-0.5,-8,-2,-3,-0.5,1]},
  {id:'base',t:'Sem surpresas',d:'O ano segue o roteiro do cenário-base. Nenhum choque relevante: as premissas da política se confirmam.',sig:['Cenário-base','Volatilidade normal'],sh:[0,0,0,0,0,0]}];
 
 const $=s=>document.querySelector(s);
@@ -298,12 +311,12 @@ function phi(x){const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p
 
 const EQ=PRE.find(p=>p.id==='eq').w;
 const S0=EQ.slice();
-let st={S:S0.slice(),T:S0.slice(),crise:false,sc:0,rev:false,rounds:[],ck:[false,false,false],path:null,preset:'eq'};
+let st={meta:6,S:S0.slice(),T:S0.slice(),crise:false,sc:0,rev:false,rounds:[],ck:[false,false,false],path:null,preset:'eq'};
 const okW=w=>Array.isArray(w)&&w.length===6&&w.every((v,i)=>v>=0&&v<=SEG[i].cmn)&&Math.abs(w.reduce((a,b)=>a+b,0)-100)<0.2;
 PRE.forEach(p=>{if(!okW(p.w))console.error('Carteira fora dos limites: '+p.n)});
-try{const sv=JSON.parse(localStorage.getItem('sim-alocacao')||'null');if(sv&&okW(sv.S)){st.S=sv.S;st.T=sv.T||sv.S.slice();st.rounds=sv.rounds||[];st.preset=sv.preset||null}}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('sim-alocacao-v2')||'null');if(sv&&okW(sv.S)){if(sv.meta>=2&&sv.meta<=8)st.meta=sv.meta;st.S=sv.S;st.T=sv.T||sv.S.slice();st.rounds=sv.rounds||[];st.preset=sv.preset||null}}catch(e){}
 st.sc=Math.floor(Math.random()*SC.length);
-function save(){try{localStorage.setItem('sim-alocacao',JSON.stringify({S:st.S,T:st.T,rounds:st.rounds,preset:st.preset}))}catch(e){}}
+function save(){try{localStorage.setItem('sim-alocacao-v2',JSON.stringify({meta:st.meta,S:st.S,T:st.T,rounds:st.rounds,preset:st.preset}))}catch(e){}}
 
 function stats(w,crise,shift){
   const v=crise?VOLC:SEG.map(s=>s.v), C=crise?CC:CORR, x=w.map(a=>a/100);
@@ -313,11 +326,13 @@ function stats(w,crise,shift){
   const mp=YRS.map((_,t)=>x.reduce((a,xi,i)=>a+xi*(SEG[i].mu[t]+(t===0&&shift?shift[i]:0))/100,0));
   let M=[],V=[],m=0,vv=0;
   mp.forEach(u=>{const s2=Math.log(1+va/((1+u)**2));m+=Math.log(1+u)-s2/2;vv+=s2;M.push(m);V.push(vv)});
-  const L=Math.log(1+META/100);
+  const L=Math.log(1+st.meta/100);
   const p1=phi((M[0]-L)/Math.sqrt(V[0])), p5=phi((M[4]-5*L)/Math.sqrt(V[4]));
   const bad=Math.exp(M[0]-1.645*Math.sqrt(V[0]))-1;
   const rc=x.map((xi,i)=>va>0?xi*Sw[i]/va:0);
-  return {r26:mp[0]*100,avg:mp.reduce((a,b)=>a+b,0)/5*100,vol:sp*100,p1:p1*100,p5:p5*100,bad:bad*100,M,V,rc};
+  const avg=mp.reduce((a,b)=>a+b,0)/5*100;
+  const cum=(mp.reduce((a,u)=>a*(1+u),1)**0.2-1)*100;
+  return {r26:mp[0]*100,cum:(mp.reduce((a,u)=>a*(1+u),1)**0.2-1)*100,avg,vol:sp*100,rr:sp>0?cum/(sp*100):0,p1:p1*100,p5:p5*100,bad:bad*100,M,V,rc};
 }
 const volN=w=>stats(w,false).vol;
 
@@ -349,6 +364,8 @@ $('#rows-est').innerHTML=rowsHTML('S');
 $('#rows-tat').innerHTML='<p class="lbl" style="margin-top:4px">Seus desvios táticos · a faixa tracejada é o espaço permitido pela política</p>'+rowsHTML('T');
 $('#presets').innerHTML=PRE.map(p=>`<button class="chip" data-p="${p.id}">${p.n}</button>`).join('');
 
+function setObj(v){st.meta=Math.max(2,Math.min(8,Math.round(v*4)/4));st.path=null;save();render()}
+function paintObj(){document.querySelectorAll('.objin').forEach(e=>e.value=st.meta);document.querySelectorAll('.objtrk').forEach(e=>e.style.setProperty('--p',(st.meta-2)/6));document.querySelectorAll('.objout').forEach(e=>e.textContent=f1(st.meta,2)+'%')}
 function paintRows(mode){
   const w=st[mode];
   SEG.forEach((s,i)=>{
@@ -362,9 +379,10 @@ function paintRows(mode){
     if(mode==='T'){const[lo,hi]=bounds(i,'T');t.style.setProperty('--a',lo/s.cmn);t.style.setProperty('--b',hi/s.cmn);t.style.setProperty('--s',st.S[i]/s.cmn)}
   });
 }
-document.addEventListener('input',e=>{const t=e.target;if(t.type==='range'&&t.dataset.m)setW(t.dataset.m,+t.dataset.i,+t.value)});
+document.addEventListener('input',e=>{const t=e.target;if(t.classList.contains('objin')){setObj(+t.value);return}if(t.type==='range'&&t.dataset.m)setW(t.dataset.m,+t.dataset.i,+t.value)});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.obj){setObj(st.meta+(+b.dataset.obj));return}
   if(b.classList.contains('pm'))setW(b.dataset.m,+b.dataset.i,st[b.dataset.m][+b.dataset.i]+(+b.dataset.d));
   else if(b.dataset.p){const p=PRE.find(x=>x.id===b.dataset.p);st.S=p.w.slice();st.T=p.w.slice();st.preset=p.id;st.rev=false;st.path=null;save();render()}
   else if(b.dataset.sc!==undefined){st.sc=+b.dataset.sc;st.T=st.S.slice();st.rev=false;render()}
@@ -373,9 +391,10 @@ $('#crise').addEventListener('change',e=>{st.crise=e.target.checked;st.path=null
 
 /* painel de resultados */
 function statCards(s,ref,refName){
-  const it=[['Retorno esperado 2026',s.r26,ref.r26,1],['Média 2026–2030',s.avg,ref.avg,1],['Risco (volatilidade)',s.vol,ref.vol,-1],['Ano ruim (1 em 20)',s.bad,ref.bad,1]];
-  $('#stats').innerHTML=it.map(([k,v,r,g])=>{const d=v-r;const c=Math.abs(d)<0.05?'eq':(d*g>0?'up':'dn');
-    return `<div class="card st"><div class="k">${k}</div><div class="v num">${pct(v)}</div><div class="d ${c}">${Math.abs(d)<0.05?'igual à '+refName:sgn(d)+' vs '+refName}</div></div>`}).join('');
+  const it=[['Retorno no período (a.a.)',s.cum,ref.cum,1,0],['Retorno em 2026',s.r26,ref.r26,1,0],['Risco (volatilidade)',s.vol,ref.vol,-1,0],['Ano ruim (1 em 20)',s.bad,ref.bad,1,0],['Retorno/risco',s.rr,ref.rr,1,1]];
+  $('#stats').innerHTML=it.map(([k,v,r,g,x])=>{const d=v-r,tol=x?0.005:0.05;const c=Math.abs(d)<tol?'eq':(d*g>0?'up':'dn');
+    const val=x?f1(v,2)+'x':pct(v), dt=x?sgn(d,2,''):sgn(d);
+    return `<div class="card st${x?' rr':''}"><div class="k">${k}</div><div class="v num">${val}</div><div class="d ${c}">${Math.abs(d)<tol?'igual à '+refName:dt+' vs '+refName}</div></div>`}).join('');
 }
 function dots(p){const n=Math.round(p);$('#dots').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<n?'h':''}"></i>`).join('')}
 
@@ -383,7 +402,7 @@ function drawFan(){
   const svg=$('#fansvg');const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   const s=cur().s;const zs=[-1.645,-0.674,0,0.674,1.645];
   const q=[[100,100,100,100,100]];s.M.forEach((m,k)=>q.push(zs.map(z=>100*Math.exp(m+z*Math.sqrt(s.V[k])))));
-  const meta=[0,1,2,3,4,5].map(k=>100*(1+META/100)**k);
+  const meta=[0,1,2,3,4,5].map(k=>100*(1+st.meta/100)**k);
   let lo=Math.min(...q.map(a=>a[0]),95),hi=Math.max(...q.map(a=>a[4]),...meta);
   if(st.path){lo=Math.min(lo,...st.path);hi=Math.max(hi,...st.path)}
   lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10;
@@ -397,7 +416,7 @@ function drawFan(){
   const line=(arr,st2)=>`<path d="${arr.map((v,k)=>`${k?'L':'M'}${X(k)},${Y(v)}`).join('')}" fill="none" ${st2}/>`;
   let p=`<path d="${area(0,4)}" fill="var(--blue)" opacity=".14"/><path d="${area(1,3)}" fill="var(--blue)" opacity=".22"/>`+line(q.map(r=>r[2]),'stroke="var(--blue)" stroke-width="3"')+line(meta,'stroke="#FF7A30" stroke-width="2.5" stroke-dasharray="7 5"');
   if(st.path)p+=line(st.path,'stroke="var(--ink)" stroke-width="2.5"')+st.path.map((v,k)=>`<circle cx="${X(k)}" cy="${Y(v)}" r="4" fill="var(--ink)"/>`).join('');
-  const lbl=W<520?'':`<text x="${X(5)+6}" y="${Y(meta[5])+4}" font-size="11" font-weight="700" fill="#FF7A30">meta</text><text x="${X(5)+6}" y="${Y(q[5][2])+4}" font-size="11" font-weight="700" fill="var(--blue)">mediana</text>`;
+  const lbl=W<520?'':`<text x="${X(5)+6}" y="${Y(meta[5])+4}" font-size="11" font-weight="700" fill="#FF7A30">objetivo</text><text x="${X(5)+6}" y="${Y(q[5][2])+4}" font-size="11" font-weight="700" fill="var(--blue)">mediana</text>`;
   svg.innerHTML=g+p+lbl;
 }
 function drawFro(){
@@ -426,8 +445,8 @@ $('#sortear').addEventListener('click',()=>{
   let P=100;const path=[100],rs=[];
   YRS.forEach((_,t)=>{const z=SEG.map(gauss);const e=Lc.map(r=>r.reduce((a,l,k)=>a+l*z[k],0));
     const r=w.reduce((a,wi,i)=>a+wi/100*(SEG[i].mu[t]+v[i]*e[i]),0);rs.push(r);P*=1+r/100;path.push(P)});
-  st.path=path;const an=((P/100)**(1/5)-1)*100;const ok=an>=META;
-  $('#futxt').innerHTML=`Neste futuro: ${rs.map((r,k)=>`${YRS[k]} <b class="num">${sgn(r,1,'%')}</b>`).join(' · ')}. Média de <b>${pct(an)}</b> ao ano: <b class="${ok?'up':'dn'}">${ok?'bateu a meta':'ficou abaixo da meta'}</b>.`;
+  st.path=path;const an=((P/100)**(1/5)-1)*100;const ok=an>=st.meta;
+  $('#futxt').innerHTML=`Neste futuro: ${rs.map((r,k)=>`${YRS[k]} <b class="num">${sgn(r,1,'%')}</b>`).join(' · ')}. Média de <b>${pct(an)}</b> ao ano: <b class="${ok?'up':'dn'}">${ok?'atingiu o objetivo':'ficou abaixo do objetivo'}</b>.`;
   drawFan();
 });
 
@@ -476,21 +495,21 @@ function summaryRows(){
 }
 function summaryText(){
   const r=summaryRows();
-  return ['Simulador de alocação (premissas hipotéticas e carteiras ilustrativas)',...r.map(x=>`${x.n}: ${SEG.map((s,i)=>`${s.k} ${pw(x.w[i])}`).join(', ')} | retorno 2026 ${pct(x.s.r26)} | média 26-30 ${pct(x.s.avg)} | risco ${pct(x.s.vol)} | chance de meta 1a ${pct(x.s.p1,0)}, 5a ${pct(x.s.p5,0)}`),`Placar da tática: ${sgn(st.rounds.reduce((a,b)=>a+b.va,0),2)} em ${st.rounds.length} rodadas`].join('\n');
+  return ['Simulador de alocação (premissas hipotéticas e carteiras ilustrativas)',...r.map(x=>`${x.n}: ${SEG.map((s,i)=>`${s.k} ${pw(x.w[i])}`).join(', ')} | retorno no período ${pct(x.s.cum)} a.a. | retorno 2026 ${pct(x.s.r26)} | risco ${pct(x.s.vol)} | retorno/risco ${f1(x.s.rr,2)}x | chance do objetivo 1a ${pct(x.s.p1,0)}, 5a ${pct(x.s.p5,0)}`),`Placar da tática: ${sgn(st.rounds.reduce((a,b)=>a+b.va,0),2)} em ${st.rounds.length} rodadas`].join('\n');
 }
 function renderSum(){
   const r=summaryRows();const tot=st.rounds.reduce((a,b)=>a+b.va,0);
   const row=(k,f,cls='')=>`<tr class="${cls}"><td>${k}</td>${r.map(x=>`<td class="num">${f(x)}</td>`).join('')}</tr>`;
-  $('#v-sum').innerHTML=`<div class="card"><h2>Suas carteiras lado a lado</h2><p class="lead">${st.crise?'Risco e chance de meta calculados no modo crise.':'Risco e chance de meta com as premissas normais.'} A tática considerada é a da última rodada.</p>
+  $('#v-sum').innerHTML=`<div class="card"><h2>Suas carteiras lado a lado</h2><p class="lead">${st.crise?'Risco e chance do objetivo calculados no modo crise.':'Risco e chance do objetivo com as premissas normais.'} A tática considerada é a da última rodada.</p>
   <div class="scroll"><table class="tbl"><thead><tr><th></th>${r.map(x=>`<th>${x.n}</th>`).join('')}</tr></thead><tbody>
   ${SEG.map((s,i)=>row(`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.c};margin-right:8px"></span>${s.n}`,x=>pw(x.w[i]))).join('')}
-  ${row('Retorno esperado 2026',x=>pct(x.s.r26),'g')}${row('Média 2026–2030',x=>pct(x.s.avg))}${row('Risco (volatilidade)',x=>pct(x.s.vol))}${row('Ano ruim (1 em 20)',x=>pct(x.s.bad))}
-  ${row('Chance de meta em 2026',x=>pct(x.s.p1,0))}${row('Chance de meta 2026–2030',x=>pct(x.s.p5,0),'g')}</tbody></table></div>
+  ${row('Retorno esperado no período (2026–2030, a.a.)',x=>pct(x.s.cum),'g')}${row('Retorno esperado em 2026',x=>pct(x.s.r26))}${row('Risco (volatilidade)',x=>pct(x.s.vol))}${row('Retorno/risco',x=>f1(x.s.rr,2)+'x')}${row('Ano ruim (1 em 20)',x=>pct(x.s.bad))}
+  ${row('Chance do objetivo em 2026',x=>pct(x.s.p1,0))}${row('Chance do objetivo 2026–2030',x=>pct(x.s.p5,0),'g')}</tbody></table></div>
   <p class="score">Placar da tática: <b class="num">${sgn(tot,2)}</b> em ${st.rounds.length} ${st.rounds.length===1?'rodada':'rodadas'}</p>
   <div class="btns"><button class="btn" id="copiar">Copiar resumo</button><a class="btn ghost" href="#estrategica">Ajustar a estratégica</a><button class="btn ghost" id="recomecar">Recomeçar</button></div></div>
   <div class="fim"><b>Pronto!</b> Agora você já entende como funciona o processo estratégico e tático de alocação.</div>
   <div class="card"><details><summary>Como o simulador calcula</summary>
-  <p>Os seis segmentos seguem a Resolução CMN nº 4.994: renda fixa, renda variável, estruturado, imobiliário, operações com participantes e exterior. Cada régua vai até o limite regulatório do segmento.</p><p>Retornos, volatilidades e correlações são premissas hipotéticas e ilustrativas, sempre em retorno real e arredondadas. A renda fixa tem volatilidade baixa porque supõe que a maior parte dos títulos é levada até o vencimento.</p><p>A chance de meta supõe retornos anuais lognormais, independentes entre anos, com rebalanceamento anual. As faixas táticas são hipotéticas, centradas na sua estratégica, e nunca passam dos limites da CMN. Sublimites por emissor ou por tipo de fundo não estão modelados. Os cenários táticos são hipotéticos.</p><p>As carteiras prontas são exemplos aleatórios, criados só para fins didáticos. Na 1/n, operações com participantes e exterior ficam nos limites da CMN (15% e 10%) e os outros quatro segmentos recebem 18,75% cada; a previdência aberta 70/30 tem 70% em renda fixa, 25% em renda variável e 5% no exterior.</p>
+  <p>Os seis segmentos seguem a Resolução CMN nº 4.994: renda fixa, renda variável, estruturado, imobiliário, operações com participantes e exterior. Cada régua vai até o limite regulatório do segmento.</p><p>Retornos, volatilidades e correlações são premissas hipotéticas e ilustrativas, sempre em retorno real e arredondadas. A renda fixa tem volatilidade baixa porque supõe que a maior parte dos títulos é levada até o vencimento.</p><p>A chance do objetivo supõe retornos anuais lognormais, independentes entre anos, com rebalanceamento anual. As faixas táticas são hipotéticas, centradas na sua estratégica, e nunca passam dos limites da CMN. Sublimites por emissor ou por tipo de fundo não estão modelados. Os cenários táticos são hipotéticos. O objetivo de retorno real começa em 6% e pode ir de 2% a 8% ao ano. Retorno esperado no período é o retorno acumulado esperado de 2026 a 2030, anualizado. Retorno/risco é o retorno esperado no período, anualizado, dividido pela volatilidade anual.</p><p>As carteiras prontas são exemplos aleatórios, criados só para fins didáticos. Na 1/n, operações com participantes e exterior ficam nos limites da CMN (15% e 10%) e os outros quatro segmentos recebem 18,75% cada; a previdência aberta 70/30 tem 70% em renda fixa, 25% em renda variável e 5% no exterior; a média-variância (Markowitz) é a carteira de maior retorno ajustado ao risco (índice de Sharpe): maximiza o retorno no período acima de uma taxa livre de risco de 4,75% a.a., por unidade de risco, dentro dos limites da CMN.</p>
   <div class="scroll"><table class="tbl"><thead><tr><th>Segmento</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th><th>Volatilidade</th><th>Limite CMN</th><th>Faixa tática</th></tr></thead><tbody>${SEG.map(s=>`<tr><td>${s.n}</td>${s.mu.map(m=>`<td class="num">${pct(m,2)}</td>`).join('')}<td class="num">${pct(s.v)}</td><td class="num">${s.cmn}%</td><td class="num">${sgn(s.band[0],1,'')} / ${sgn(s.band[1],1,'')} p.p.</td></tr>`).join('')}</tbody></table></div>
   </details></div>`;
 }
@@ -507,17 +526,17 @@ function render(){
   $('#v-est').hidden=view!=='estrategica';$('#v-tat').hidden=view!=='tatica';
   $('#crise').checked=st.crise;
   document.querySelectorAll('#presets .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===st.preset));
-  paintRows('S');
+  paintObj();paintRows('S');
   if(view==='tatica'){$('#scen').innerHTML=scenHTML();paintRows('T');$('#check').innerHTML=checkHTML();tatBtns();$('#reveal').innerHTML=revealHTML()}
   const {s}=cur();
   if(view==='tatica')statCards(s,stats(st.S,st.crise),'estratégica');else statCards(s,stats(CUR,st.crise),'1/n');
   $('#p5').innerHTML=f1(s.p5,0)+'<small>%</small>';
-  $('#p5t').textContent=`Em ${f1(s.p5,0)} de cada 100 futuros, a carteira supera 4,75% ao ano acima da inflação de 2026 a 2030${st.crise?' (modo crise)':''}.`;
+  $('#p5t').textContent=`Em ${f1(s.p5,0)} de cada 100 futuros, a carteira supera ${f1(st.meta,2)}% ao ano acima da inflação de 2026 a 2030${st.crise?' (modo crise)':''}.`;
   $('#p1t').textContent=`Só em 2026: ${pct(s.p1,0)} de chance`;$('#p1b').style.width=s.p1+'%';
   dots(s.p5);
   $('#rc').innerHTML=SEG.map((g,i)=>{const w=cur().w[i],r=s.rc[i]*100;return `<div class="r" style="--c:${g.c}"><span>${g.s||g.n}</span><div class="bars"><div class="b w"><i style="width:${Math.max(0,w)*0.85}%"></i>${pw(w)}</div><div class="b k"><i style="width:${Math.max(0,r)*0.85}%"></i>${pct(r)}</div></div></div>`}).join('');
-  $('#m1').textContent=pct(s.r26);$('#m2').textContent=pct(s.vol);$('#m3').textContent=pct(s.p5,0);
-  if(!st.path)$('#futxt').textContent='Sorteie um caminho possível de 2026 a 2030 e veja se ele bate a meta.';
+  $('#m1').textContent=pct(s.cum);$('#m2').textContent=pct(s.vol);$('#m4').textContent=f1(s.rr,2)+'x';$('#m3').textContent=pct(s.p5,0);
+  if(!st.path)$('#futxt').textContent='Sorteie um caminho possível de 2026 a 2030 e veja se ele atinge o objetivo.';
   drawFan();drawFro();
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-go=res]')){e.preventDefault();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}});
