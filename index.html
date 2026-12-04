@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de alocação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: institucional e calmo, para conselheiros; números grandes, frases curtas.
+   IDEA: a mesa de alocação do comitê: réguas que param no limite da CMN.
+   PICTURE: painel ao vivo com chance de meta em 100 futuros, leque de patrimônio e fronteira.
+   COLOUR and TYPE: azul #1C54FF, laranja #FF7A30, navy #1C2541; Montserrat.
+   LAYOUT: faixa navy com etapas; réguas à esquerda, resultado vivo à direita; empilha no celular. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F6FB,#0E1322);--panel:light-dark(#FFFFFF,#161D31);--ink:light-dark(#1C2541,#EEF1F8);--muted:light-dark(#5A6382,#A3ACC7);--line:light-dark(#E3E7F0,#283150);--soft:light-dark(#E8EEFF,#1D2747);--blue:light-dark(#1C54FF,#6E92FF);--orange:#FF7A30;--navy:#1C2541;--ok:light-dark(#1F7A35,#6FD487);--bad:light-dark(#B4232F,#FF8A94);--ext:light-dark(#1C2541,#9FEEFF)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #1FBBEE;outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(28,37,65,.06),0 4px 14px rgba(28,37,65,.05)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+.top .wrap{display:flex;align-items:center;gap:20px;padding-block:20px;flex-wrap:wrap;position:relative;z-index:1}
+.top .mark{height:46px;width:46px;flex:none}
+.top h1{font-size:clamp(22px,3vw,32px);font-weight:800}
+.top p{margin:4px 0 0;color:#C9D2EC;font-size:14px}
+.steps{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.steps a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:1.5px solid rgba(255,255,255,.25)}
+.steps a b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.15);font-size:12px}
+.steps a[aria-current=page]{background:#1C54FF;border-color:#1C54FF}
+.steps a[aria-current=page] b{background:#FF7A30}
+.deco{position:absolute;right:-30px;top:-40px;width:340px;opacity:.18;pointer-events:none}
+@media(max-width:760px){.top img{height:40px}.steps{margin-left:0;width:100%}.steps a{flex:1;justify-content:center;padding:8px 6px;font-size:13px;gap:6px}}
+</style>
+<header class="top"><div class="wrap"><svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="26" width="8" height="16" rx="3" fill="#FF7A30"/><rect x="20" y="16" width="8" height="26" rx="3" fill="#6E92FF"/><rect x="34" y="6" width="8" height="36" rx="3" fill="#fff"/></svg><div><h1>Simulador de alocação</h1><p>Estratégica e tática · retornos reais</p></div></div></header>
+<div class="stk"><nav class="steps" aria-label="Etapas">
+      <a href="#estrategica" data-step="estrategica"><b>1</b><span>Estratégica</span></a>
+      <a href="#tatica" data-step="tatica"><b>2</b><span>Tática</span></a>
+      <a href="#resumo" data-step="resumo"><b>3</b><span>Resumo</span></a>
+    </nav>
+<button class="mbar" data-go="res" aria-label="Ir para os resultados"><div>Retorno 2026<b id="m1">–</b></div><div>Risco<b id="m2">–</b></div><div>Meta 5 anos<b id="m3">–</b></div><span class="go">Resultados ↓</span></button></div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:24px;padding-block:24px 40px;align-items:start}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.ctrl{padding:22px;position:sticky;top:16px}
+@media(max-width:980px){.ctrl{position:static}}
+.ctrl h2{font-size:22px;font-weight:800}
+.lead{color:var(--muted);font-size:14.5px;margin:8px 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chip{min-height:36px;padding:6px 13px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:13px;font-weight:600;color:var(--ink)}
+.chip:hover{background:var(--soft);border-color:var(--blue)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.lbl{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px}
+.row{padding:12px 0;border-top:1px solid var(--line)}
+.rh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rh .dot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none;align-self:center}
+.rh b{font-weight:700;font-size:15px}
+.rh .lim{font-size:12px;color:var(--muted)}
+.rh output{margin-left:auto;font-weight:800;font-size:18px}
+.rh .dv{font-size:12.5px;font-weight:700;width:100%;padding-left:19px;color:var(--muted);min-height:0}
+.ctl{display:flex;align-items:center;gap:6px;margin-top:6px}
+.pm{width:40px;height:40px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);font-size:20px;font-weight:600;line-height:1}
+.pm:hover{border-color:var(--blue);color:var(--blue)}
+.trk{position:relative;flex:1;height:40px}
+.trk::before{content:"";position:absolute;left:11px;right:11px;top:17px;height:6px;border-radius:3px;background:var(--line)}
+.trk .fill{position:absolute;left:11px;top:17px;height:6px;border-radius:3px;background:var(--c);width:calc(var(--p) * (100% - 22px))}
+.trk .band{position:absolute;top:12px;height:16px;border-radius:8px;background:color-mix(in srgb,var(--orange) 22%,transparent);border:1.5px dashed var(--orange);left:calc(var(--a) * (100% - 22px) + 11px);width:calc((var(--b) - var(--a)) * (100% - 22px));display:none}
+.trk .tick{position:absolute;top:8px;width:3px;height:24px;margin-left:-1.5px;border-radius:2px;background:var(--ink);left:calc(var(--s) * (100% - 22px) + 11px);display:none}
+.tat .trk .band,.tat .trk .tick{display:block}
+.trk i{pointer-events:none}
+.trk input{position:absolute;inset:0;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;height:40px}
+.trk input::-webkit-slider-runnable-track{background:transparent;height:40px}
+.trk input::-moz-range-track{background:transparent}
+.trk input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:9px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 2px 6px rgba(28,37,65,.3)}
+.trk input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 2px 6px rgba(28,37,65,.3)}
+.rfbar{height:10px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
+.rfbar i{display:block;height:100%;background:var(--c);width:calc(var(--p)*100%);transition:width .2s}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.tog{display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:var(--soft);cursor:pointer;font-size:14px;font-weight:600}
+.tog input{width:20px;height:20px;accent-color:var(--orange);flex:none}
+.tog small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:999px;border:2px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;font-size:15px}
+.btn:hover{filter:brightness(.93)}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.or{background:var(--orange);border-color:var(--orange)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+</style>
+<main class="wrap main" id="app">
+<section class="card ctrl" id="ctrl" aria-live="polite">
+  <div id="v-est">
+    <h2>1 · Monte a sua estratégica</h2>
+    <p class="lead">Quanto da carteira vai para cada segmento no longo prazo? Cada régua termina no limite da Resolução CMN 4.994. A renda fixa fecha a conta.</p>
+    <p class="lbl">Comece por uma carteira pronta · deslize para ver todas →</p>
+    <div class="chips" id="presets"></div>
+    <p class="note" style="margin:-10px 0 14px">As carteiras prontas são exemplos aleatórios, só para fins didáticos.</p>
+    <div id="rows-est"></div>
+    <label class="tog"><input type="checkbox" id="crise"><span>Modo crise<small>Correlações domésticas sobem e as volatilidades aumentam</small></span></label>
+    <div class="btns"><button class="btn ghost" data-go="res">Ver resultados ↓</button><a class="btn" href="#tatica">Seguir para a tática →</a></div>
+  </div>
+  <div id="v-tat" hidden>
+    <div id="scen"></div>
+    <div class="tat" id="rows-tat"></div>
+    <div id="check"></div>
+    <div class="btns" id="tat-btns"></div>
+    <div id="reveal"></div>
+    <div class="btns"><button class="btn ghost" data-go="res">Ver resultados ↓</button></div>
+  </div>
+</section>
+
+<style>
+.res{display:grid;gap:20px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{padding:16px}
+.st .k{font-size:12.5px;font-weight:700;color:var(--muted)}
+.st .v{font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+.st .d{font-size:12.5px;font-weight:700;margin-top:4px}
+.up{color:var(--ok)}.dn{color:var(--bad)}.eq{color:var(--muted)}
+.meta{padding:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center}
+@media(max-width:700px){.meta{grid-template-columns:minmax(0,1fr)}}
+.meta h3,.blk h3{font-size:19px;font-weight:800}
+.big{font-size:clamp(52px,7vw,76px);font-weight:900;color:var(--blue);letter-spacing:-.03em;line-height:1}
+.big small{font-size:.4em;color:var(--muted);font-weight:700;margin-left:4px}
+.meta p{margin:8px 0 0;font-size:14.5px;color:var(--muted)}
+.p1{margin-top:14px;font-size:14px;font-weight:600}
+.p1 .bar{height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden}
+.p1 .bar i{display:block;height:100%;background:var(--orange);transition:width .3s}
+.dots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:5px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--line);transition:background .25s}
+.dots i.h{background:var(--blue)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.blk{padding:22px}
+.blk .sub{color:var(--muted);font-size:14px;margin:4px 0 12px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:1180px){.two{grid-template-columns:minmax(0,1fr)}}
+.rc{display:grid;gap:10px;margin-top:8px}
+.rc .r{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;align-items:center;font-size:13px}
+.rc .r>span{font-weight:600}
+.rc .bars{display:grid;gap:3px}
+.rc .b{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.rc .b i{height:9px;border-radius:5px;display:block;min-width:2px}
+.rc .b.w i{background:color-mix(in srgb,var(--c) 40%,transparent)}
+.rc .b.k i{background:var(--c)}
+.fut{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.fut p{margin:0;flex:1;min-width:220px;color:var(--muted)}
+</style>
+<section class="res" id="res">
+  <h2 class="resh">Resultados da carteira</h2>
+  <div class="stats" id="stats"></div>
+  <div class="card meta">
+    <div>
+      <h3>Chance de bater a meta</h3>
+      <div class="big num" id="p5">–</div>
+      <p id="p5t">dos futuros simulados superam 4,75% ao ano, acima da inflação, de 2026 a 2030.</p>
+      <div class="p1"><span id="p1t">Só em 2026: –</span><div class="bar"><i id="p1b"></i></div></div>
+    </div>
+    <div>
+      <div class="dots" id="dots" role="img" aria-label="100 futuros simulados"></div>
+      <div class="legend"><span><i style="background:var(--blue)"></i>bate a meta</span><span><i style="background:var(--line)"></i>fica abaixo</span></div>
+    </div>
+  </div>
+  <div class="card blk">
+    <h3>Para onde o patrimônio pode ir</h3>
+    <p class="sub">Patrimônio real, base 100 hoje. Faixas: 90% e 50% dos futuros; linha laranja: a meta de 4,75% ao ano.</p>
+    <div class="fig" id="fan"><svg id="fansvg"></svg></div>
+    <div class="fut"><button class="btn ghost" id="sortear">Sortear um futuro</button><p id="futxt">Sorteie um caminho possível de 2026 a 2030 e veja se ele bate a meta.</p></div>
+  </div>
+  <div class="two">
+    <div class="card blk">
+      <h3>Peso não é risco</h3>
+      <p class="sub">Quanto cada segmento pesa na carteira e quanto ele responde pelo risco total.</p>
+      <div class="legend" style="margin:0 0 6px"><span><i style="background:#9DB3FF"></i>peso</span><span><i style="background:var(--blue)"></i>contribuição para o risco</span></div>
+      <div class="rc" id="rc"></div>
+    </div>
+    <div class="card blk">
+      <h3>Retorno contra risco</h3>
+      <p class="sub">Média 2026–2030 contra volatilidade anual. A curva é a fronteira eficiente dentro dos limites da CMN.</p>
+      <div class="fig" id="fro"><svg id="frosvg"></svg></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.scen{background:var(--navy);color:#fff;border-radius:14px;padding:18px;margin:0 0 14px;position:relative;overflow:hidden}
+.scen .ey{font-size:12.5px;font-weight:700;color:#FFB48A}
+.scen h3{font-size:22px;font-weight:800;margin-top:4px}
+.scen p{margin:8px 0 10px;font-size:14px;color:#D7DDF0}
+.sig{display:flex;gap:6px;flex-wrap:wrap}
+.sig span{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12)}
+.scen .chips{margin:12px 0 0}
+.scen .chip{color:#fff;border-color:rgba(255,255,255,.3);min-height:34px;font-size:12.5px}
+.scen .chip.on{background:#FF7A30;border-color:#FF7A30}
+.ck{display:grid;gap:6px;margin-top:14px;padding:14px;border-radius:12px;background:var(--soft);font-size:14px}
+.ck label{display:flex;gap:10px;align-items:center;min-height:32px;cursor:pointer}
+.ck input{width:19px;height:19px;accent-color:var(--blue)}
+.ck .warn{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.rv{margin-top:18px;padding:18px;border-radius:14px;border:2px solid var(--orange)}
+.rv h3{font-size:19px;font-weight:800}
+.rv .va{font-size:40px;font-weight:900;letter-spacing:-.02em;line-height:1.1;margin:6px 0}
+.rv p{margin:4px 0;font-size:14px}
+.rv table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.rv td,.rv th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+.rv th{font-size:12px;color:var(--muted);font-weight:700}
+.rv td:first-child,.rv th:first-child{text-align:left}
+.sb{display:grid;gap:5px;margin-top:10px}
+.sb .r{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:12.5px}
+.sb .z{position:relative;height:12px;background:var(--line);border-radius:6px}
+.sb .z::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--muted)}
+.sb .z i{position:absolute;top:0;bottom:0;border-radius:6px}
+.score{margin-top:14px;font-size:14px;font-weight:600}
+.score b{font-size:20px}
+</style>
+
+<style>
+.sum{padding-block:24px 40px;display:grid;gap:20px}
+.sum .card{padding:22px}
+.sum h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th,.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl thead th{font-size:13px;color:var(--muted)}
+.tbl tr.g td{font-weight:800;background:var(--soft)}
+.fim{padding:28px 26px;border-radius:16px;background:var(--navy);color:#fff;font-size:clamp(19px,2.4vw,26px);font-weight:600;line-height:1.3;text-wrap:balance}
+.fim b{color:#FF7A30;font-weight:900}
+@media(max-width:800px){.les{grid-template-columns:minmax(0,1fr)}}
+.les div{padding:18px;border-radius:14px;background:var(--soft);font-size:14.5px}
+.les b{display:block;font-size:16px;margin-bottom:4px}
+details{font-size:14px}
+summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details table{font-size:13px}
+.foot{color:var(--muted);font-size:12.5px;padding:0 0 90px}
+.mbar{display:none}
+@media(max-width:980px){.mbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--navy);color:#fff;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));gap:8px;box-shadow:0 -4px 16px rgba(0,0,0,.2)}.mbar div{font-size:11.5px;color:#C9D2EC;font-weight:600}.mbar b{display:block;color:#fff;font-size:19px;font-weight:800}}
+@media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:8px 4px}}
+</style>
+<section class="wrap sum" id="v-sum" hidden></section>
+
+<style>
+/* versão celular: uma coluna, réguas primeiro, resultados depois, barra fixa no topo */
+.wrap{padding:0 12px}
+.top .wrap{padding-block:12px;gap:12px;flex-wrap:nowrap;max-width:600px}
+.top .mark{height:34px;width:34px}.top h1{font-size:20px}.top p{font-size:12.5px;margin:2px 0 0}
+.stk{position:sticky;top:0;z-index:6;background:var(--navy);padding:8px 12px 10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.stk>*{max-width:576px;margin-inline:auto}
+.stk .steps{margin:0 auto;width:100%;display:flex;gap:6px}
+.stk .steps a{flex:1;justify-content:center;min-height:40px;padding:6px;font-size:13px;gap:6px}
+.stk .steps a span{display:inline}
+.stk .mbar{display:grid;position:static!important;box-shadow:none!important;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;width:100%;margin-top:8px;padding:8px 12px!important;border-radius:12px;background:rgba(255,255,255,.08);border:0;color:#fff;text-align:left;min-height:44px}
+.stk .mbar div{font-size:11px;color:#C9D2EC;font-weight:600}
+.stk .mbar b{display:block;font-size:18px;color:#fff;font-weight:800}
+.stk .mbar .go{align-self:center;font-size:12px;font-weight:700;color:#FFB48A;white-space:nowrap}
+html{scroll-padding-top:130px}
+.main{grid-template-columns:minmax(0,1fr)!important;max-width:600px;gap:16px;padding-block:14px 24px}
+.ctrl{position:static!important;padding:16px}
+.ctrl h2{font-size:20px}
+.chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-16px;padding:2px 16px 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:40px}
+.scen .chips{margin-inline:-18px;padding-inline:18px}
+.row{padding:10px 0}
+.btns .btn{flex:1;font-size:14px;padding:10px 14px}
+.resh{font-size:22px;font-weight:800;margin:8px 0 -6px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.meta,.two{grid-template-columns:minmax(0,1fr)!important}
+.fig{min-height:260px}
+.sum,.foot{max-width:600px}
+.foot{padding-bottom:30px}
+.tbl{font-size:13px}.tbl th,.tbl td{padding:8px 4px}
+</style>
+<footer class="wrap foot"><p id="altlink">No computador? Use a <a href="computador.html" style="color:var(--blue);font-weight:700">versão para computador</a>.</p>Premissas hipotéticas e ilustrativas de retorno real para 2026–2030. As carteiras prontas são exemplos aleatórios, criados só para fins didáticos, e não representam a carteira de nenhum plano ou entidade. Não é projeção nem recomendação de investimento. Limites por segmento conforme a Resolução CMN nº 4.994/2022.</footer>
+
+<script>
+{
+const SEG=[
+ {k:'RF',n:'Renda fixa',c:'#1C54FF',cmn:100,mu:[6.75,5.75,5.5,5.5,5.5],v:1.5,band:[-19,31]},
+ {k:'RV',n:'Renda variável',c:'#FF7A30',cmn:70,mu:[19.75,9,8,8.75,9.25],v:21.5,band:[-5,6]},
+ {k:'EST',n:'Estruturado',c:'#A66BF0',cmn:20,mu:[9.5,7.75,7.25,6.75,6.25],v:7.5,band:[-2,3.5]},
+ {k:'IMO',n:'Imobiliário',c:'#1FBBEE',cmn:20,mu:[7.75,7.75,7.75,8,8.25],v:9,band:[-3,7]},
+ {k:'OP',n:'Operações com participantes',s:'Op. participantes',c:'#FF78A9',cmn:15,mu:[6.5,6.5,6.5,6.5,6.5],v:1.5,band:[-1,1]},
+ {k:'EXT',n:'Exterior',c:'var(--ext)',cmn:10,mu:[6.5,6.75,7,7.75,7.75],v:14,band:[-3,3]}];
+const CORR=[[1,.25,.55,.5,.05,-.3],[.25,1,.3,.15,-.2,-.1],[.55,.3,1,.45,-.05,-.15],[.5,.15,.45,1,.25,-.15],[.05,-.2,-.05,.25,1,-.25],[-.3,-.1,-.15,-.15,-.25,1]];
+const CC=[[1,.55,.75,.7,.05,-.5],[.55,1,.6,.5,-.2,-.3],[.75,.6,1,.65,-.05,-.35],[.7,.5,.65,1,.25,-.35],[.05,-.2,-.05,.25,1,-.25],[-.5,-.3,-.35,-.35,-.25,1]];
+const VOLC=[2.25,30.1,10.5,11.7,1.5,18.2];
+const META=4.75, YRS=[2026,2027,2028,2029,2030];
+const PRE=[
+ {id:'eq',n:'1/n (pesos iguais)',w:[18.75,18.75,18.75,18.75,15,10]},
+ {id:'prev',n:'Previdência aberta 70/30',w:[70,25,0,0,0,5]},
+ {id:'minvar',n:'Mínima variância',w:[81.2,0,0,0,15,3.8]},
+ {id:'rp',n:'Paridade de risco',w:[53.2,4.1,9.4,8.5,15,9.8]},
+ {id:'maxr',n:'Máximo retorno',w:[0,70,10,20,0,0]}];
+const CUR=PRE.find(p=>p.id==='eq').w;
+const FR=[[1.18,5.96],[1.41,6.1],[1.64,6.24],[1.86,6.37],[2.17,6.51],[2.49,6.65],[2.82,6.79],[3.16,6.93],[3.5,7.07],[3.85,7.21],[4.22,7.35],[4.62,7.49],[5.05,7.63],[5.51,7.77],[5.99,7.91],[6.48,8.04],[6.99,8.19],[7.5,8.32],[8.03,8.46],[8.56,8.6],[9.2,8.74],[9.85,8.88],[10.5,9.02],[11.16,9.16],[11.83,9.3],[12.54,9.44],[13.27,9.58],[14.01,9.72],[14.76,9.86],[15.7,9.99]];
+const SC=[
+ {id:'fiscal',t:'Choque fiscal',d:'O mercado perde a confiança nas contas públicas. O prêmio de risco dispara, os juros longos sobem e o real se desvaloriza.',sig:['Juros longos ↑','Real ↓','Prêmio de risco ↑'],sh:[-1.5,-22,-6,-7,0,10],cr:1},
+ {id:'cortes',t:'Ciclo de cortes de juros',d:'A inflação cede mais rápido que o esperado e o Banco Central acelera os cortes da Selic. O apetite por risco volta ao mercado local.',sig:['Selic ↓','Inflação ↓','Crédito mais barato'],sh:[1,12,3,6,0,-3]},
+ {id:'recessao',t:'Recessão global',d:'Estados Unidos e China desaceleram ao mesmo tempo. As bolsas globais caem e as commodities perdem força.',sig:['Bolsas globais ↓','Commodities ↓','Dólar ↑'],sh:[0.5,-12,-3,-2,0,-8],cr:1},
+ {id:'commod',t:'Boom de commodities',d:'A China volta a crescer forte, minério e petróleo sobem e o real se valoriza. As exportadoras puxam a bolsa brasileira.',sig:['Commodities ↑','Real ↑','Exportadoras ↑'],sh:[0.3,14,2,2,0,-6]},
+ {id:'inflacao',t:'Inflação persistente',d:'O IPCA fica acima do teto da meta e os juros reais seguem altos por mais tempo. Empresas e imóveis sentem o custo do crédito.',sig:['IPCA ↑','Juros reais ↑','Margens ↓'],sh:[-0.5,-8,-2,-3,-0.5,1]},
+ {id:'base',t:'Sem surpresas',d:'O ano segue o roteiro do cenário-base. Nenhum choque relevante: as premissas da política se confirmam.',sig:['Cenário-base','Volatilidade normal'],sh:[0,0,0,0,0,0]}];
+
+const $=s=>document.querySelector(s);
+const f1=(x,d=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(x,d=1)=>f1(x,d)+'%';
+const sgn=(x,d=1,u=' p.p.')=>(x>0.049?'+':x<-0.049?'−':'')+f1(Math.abs(x),d)+u;
+const r1=x=>Math.round(x*100)/100;
+const pw=x=>f1(x,Math.abs(x*10-Math.round(x*10))>1e-6?2:1)+'%';
+function phi(x){const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+
+const EQ=PRE.find(p=>p.id==='eq').w;
+const S0=EQ.slice();
+let st={S:S0.slice(),T:S0.slice(),crise:false,sc:0,rev:false,rounds:[],ck:[false,false,false],path:null,preset:'eq'};
+const okW=w=>Array.isArray(w)&&w.length===6&&w.every((v,i)=>v>=0&&v<=SEG[i].cmn)&&Math.abs(w.reduce((a,b)=>a+b,0)-100)<0.2;
+PRE.forEach(p=>{if(!okW(p.w))console.error('Carteira fora dos limites: '+p.n)});
+try{const sv=JSON.parse(localStorage.getItem('sim-alocacao')||'null');if(sv&&okW(sv.S)){st.S=sv.S;st.T=sv.T||sv.S.slice();st.rounds=sv.rounds||[];st.preset=sv.preset||null}}catch(e){}
+st.sc=Math.floor(Math.random()*SC.length);
+function save(){try{localStorage.setItem('sim-alocacao',JSON.stringify({S:st.S,T:st.T,rounds:st.rounds,preset:st.preset}))}catch(e){}}
+
+function stats(w,crise,shift){
+  const v=crise?VOLC:SEG.map(s=>s.v), C=crise?CC:CORR, x=w.map(a=>a/100);
+  let va=0; const Sw=[0,0,0,0,0,0];
+  for(let i=0;i<6;i++)for(let j=0;j<6;j++){const c=C[i][j]*v[i]*v[j]/1e4;Sw[i]+=c*x[j];va+=x[i]*c*x[j]}
+  const sp=Math.sqrt(va);
+  const mp=YRS.map((_,t)=>x.reduce((a,xi,i)=>a+xi*(SEG[i].mu[t]+(t===0&&shift?shift[i]:0))/100,0));
+  let M=[],V=[],m=0,vv=0;
+  mp.forEach(u=>{const s2=Math.log(1+va/((1+u)**2));m+=Math.log(1+u)-s2/2;vv+=s2;M.push(m);V.push(vv)});
+  const L=Math.log(1+META/100);
+  const p1=phi((M[0]-L)/Math.sqrt(V[0])), p5=phi((M[4]-5*L)/Math.sqrt(V[4]));
+  const bad=Math.exp(M[0]-1.645*Math.sqrt(V[0]))-1;
+  const rc=x.map((xi,i)=>va>0?xi*Sw[i]/va:0);
+  return {r26:mp[0]*100,avg:mp.reduce((a,b)=>a+b,0)/5*100,vol:sp*100,p1:p1*100,p5:p5*100,bad:bad*100,M,V,rc};
+}
+const volN=w=>stats(w,false).vol;
+
+/* limites */
+function bounds(i,mode){
+  const s=SEG[i];
+  if(mode==='S')return [0,s.cmn];
+  const b=st.S[i];return [Math.max(0,r1(b+s.band[0])),Math.min(s.cmn,r1(b+s.band[1]))];
+}
+function setW(mode,i,v){
+  const w=st[mode];const [lo,hi]=bounds(i,mode);const [rlo,rhi]=bounds(0,mode);
+  v=Math.max(lo,Math.min(hi,v));
+  v=Math.min(v,w[i]+(w[0]-rlo)); v=Math.max(v,w[i]-(rhi-w[0]));
+  w[i]=r1(v); w[0]=r1(100-w.slice(1).reduce((a,b)=>a+b,0));
+  if(mode==='S'){st.T=st.S.slice();st.preset=null;st.rev=false}
+  st.path=null; save(); render();
+}
+
+/* réguas */
+function rowsHTML(mode){
+  return SEG.map((s,i)=>{
+    if(i===0)return `<div class="row" style="--c:${s.c}"><div class="rh"><span class="dot"></span><b>${s.n}</b><span class="lim">fecha a conta · limite 100%</span><output class="num" id="${mode}o0"></output><span class="dv" id="${mode}d0"></span></div><div class="rfbar" id="${mode}rf"><i></i></div></div>`;
+    return `<div class="row" style="--c:${s.c}"><div class="rh"><span class="dot"></span><b>${s.s||s.n}</b><span class="lim">limite CMN ${s.cmn}%</span><output class="num" id="${mode}o${i}"></output><span class="dv" id="${mode}d${i}"></span></div>
+    <div class="ctl"><button class="pm" data-m="${mode}" data-i="${i}" data-d="-0.5" aria-label="Diminuir ${s.n}">−</button>
+    <div class="trk" id="${mode}t${i}"><i class="fill"></i><i class="band"></i><i class="tick"></i><input type="range" min="0" max="${s.cmn}" step="0.5" data-m="${mode}" data-i="${i}" aria-label="${s.n}"></div>
+    <button class="pm" data-m="${mode}" data-i="${i}" data-d="0.5" aria-label="Aumentar ${s.n}">+</button></div></div>`}).join('');
+}
+$('#rows-est').innerHTML=rowsHTML('S');
+$('#rows-tat').innerHTML='<p class="lbl" style="margin-top:4px">Seus desvios táticos · a faixa tracejada é o espaço permitido pela política</p>'+rowsHTML('T');
+$('#presets').innerHTML=PRE.map(p=>`<button class="chip" data-p="${p.id}">${p.n}</button>`).join('');
+
+function paintRows(mode){
+  const w=st[mode];
+  SEG.forEach((s,i)=>{
+    $(`#${mode}o${i}`).textContent=pw(w[i]);
+    const dv=$(`#${mode}d${i}`);
+    if(mode==='T'){const d=w[i]-st.S[i];const[lo,hi]=bounds(i,'T');dv.innerHTML=`<span class="${Math.abs(d)<0.05?'eq':d>0?'up':'dn'}">${Math.abs(d)<0.05?'no alvo':sgn(d)}</span> · faixa ${pw(lo)} a ${pw(hi)}`}
+    else dv.textContent='';
+    if(i===0){$(`#${mode}rf`).style.setProperty('--p',w[0]/100);return}
+    const t=$(`#${mode}t${i}`),inp=t.querySelector('input');
+    t.style.setProperty('--p',w[i]/s.cmn);inp.value=w[i];
+    if(mode==='T'){const[lo,hi]=bounds(i,'T');t.style.setProperty('--a',lo/s.cmn);t.style.setProperty('--b',hi/s.cmn);t.style.setProperty('--s',st.S[i]/s.cmn)}
+  });
+}
+document.addEventListener('input',e=>{const t=e.target;if(t.type==='range'&&t.dataset.m)setW(t.dataset.m,+t.dataset.i,+t.value)});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('pm'))setW(b.dataset.m,+b.dataset.i,st[b.dataset.m][+b.dataset.i]+(+b.dataset.d));
+  else if(b.dataset.p){const p=PRE.find(x=>x.id===b.dataset.p);st.S=p.w.slice();st.T=p.w.slice();st.preset=p.id;st.rev=false;st.path=null;save();render()}
+  else if(b.dataset.sc!==undefined){st.sc=+b.dataset.sc;st.T=st.S.slice();st.rev=false;render()}
+});
+$('#crise').addEventListener('change',e=>{st.crise=e.target.checked;st.path=null;render()});
+
+/* painel de resultados */
+function statCards(s,ref,refName){
+  const it=[['Retorno esperado 2026',s.r26,ref.r26,1],['Média 2026–2030',s.avg,ref.avg,1],['Risco (volatilidade)',s.vol,ref.vol,-1],['Ano ruim (1 em 20)',s.bad,ref.bad,1]];
+  $('#stats').innerHTML=it.map(([k,v,r,g])=>{const d=v-r;const c=Math.abs(d)<0.05?'eq':(d*g>0?'up':'dn');
+    return `<div class="card st"><div class="k">${k}</div><div class="v num">${pct(v)}</div><div class="d ${c}">${Math.abs(d)<0.05?'igual à '+refName:sgn(d)+' vs '+refName}</div></div>`}).join('');
+}
+function dots(p){const n=Math.round(p);$('#dots').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<n?'h':''}"></i>`).join('')}
+
+function drawFan(){
+  const svg=$('#fansvg');const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const s=cur().s;const zs=[-1.645,-0.674,0,0.674,1.645];
+  const q=[[100,100,100,100,100]];s.M.forEach((m,k)=>q.push(zs.map(z=>100*Math.exp(m+z*Math.sqrt(s.V[k])))));
+  const meta=[0,1,2,3,4,5].map(k=>100*(1+META/100)**k);
+  let lo=Math.min(...q.map(a=>a[0]),95),hi=Math.max(...q.map(a=>a[4]),...meta);
+  if(st.path){lo=Math.min(lo,...st.path);hi=Math.max(hi,...st.path)}
+  lo=Math.floor(lo/10)*10;hi=Math.ceil(hi/10)*10;
+  const L=W<520?34:44,R=W<520?14:56,T=12,B=28;
+  const X=k=>L+k*(W-L-R)/5,Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  const area=(a,b)=>q.map((r,k)=>`${k?'L':'M'}${X(k)},${Y(r[a])}`).join('')+q.slice().reverse().map((r,k)=>`L${X(5-k)},${Y(r[b])}`).join('')+'Z';
+  const step=(hi-lo)>120?40:(hi-lo)>60?20:10;let g='';
+  for(let v=lo;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
+  const yl=['Hoje',...YRS.map(y=>W<520?String(y).slice(2):y)];
+  g+=yl.map((y,k)=>`<text x="${X(k)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--muted)">${y}</text>`).join('');
+  const line=(arr,st2)=>`<path d="${arr.map((v,k)=>`${k?'L':'M'}${X(k)},${Y(v)}`).join('')}" fill="none" ${st2}/>`;
+  let p=`<path d="${area(0,4)}" fill="var(--blue)" opacity=".14"/><path d="${area(1,3)}" fill="var(--blue)" opacity=".22"/>`+line(q.map(r=>r[2]),'stroke="var(--blue)" stroke-width="3"')+line(meta,'stroke="#FF7A30" stroke-width="2.5" stroke-dasharray="7 5"');
+  if(st.path)p+=line(st.path,'stroke="var(--ink)" stroke-width="2.5"')+st.path.map((v,k)=>`<circle cx="${X(k)}" cy="${Y(v)}" r="4" fill="var(--ink)"/>`).join('');
+  const lbl=W<520?'':`<text x="${X(5)+6}" y="${Y(meta[5])+4}" font-size="11" font-weight="700" fill="#FF7A30">meta</text><text x="${X(5)+6}" y="${Y(q[5][2])+4}" font-size="11" font-weight="700" fill="var(--blue)">mediana</text>`;
+  svg.innerHTML=g+p+lbl;
+}
+function drawFro(){
+  const svg=$('#frosvg');const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const L=40,R=14,T=14,B=34,x0=0,x1=24,y0=5,y1=11.5;
+  const X=v=>L+(v-x0)*(W-L-R)/(x1-x0),Y=v=>T+(y1-v)*(H-T-B)/(y1-y0);
+  let g='';for(let v=6;v<=11;v++)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}%</text>`;
+  for(let v=0;v<=24;v+=W<520?8:4)g+=`<text x="${X(v)}" y="${H-14}" text-anchor="middle" font-size="11" fill="var(--muted)">${v}%</text>`;
+  g+=`<text x="${W-R}" y="${H-1}" text-anchor="end" font-size="11" fill="var(--muted)">volatilidade →</text>`;
+  g+=`<path d="${FR.map((p,k)=>`${k?'L':'M'}${X(p[0])},${Y(p[1])}`).join('')}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="2 4"/>`;
+  SEG.forEach(s=>{const a=s.mu.reduce((x,y)=>x+y)/5;g+=`<circle cx="${X(s.v)}" cy="${Y(a)}" r="5" fill="${s.c}" opacity=".8"/>`+(W<520?'':`<text x="${X(s.v)+8}" y="${Y(a)+4}" font-size="11" fill="var(--muted)">${s.s||s.n}</text>`)});
+  const pts=[['1/n',CUR,'var(--muted)'],['Estratégica',st.S,'var(--blue)']];
+  if(view==='tatica')pts.push(['Tática',st.T,'#FF7A30']);
+  pts.forEach(([n,w,c],k)=>{const s=stats(w,false);const cx=X(s.vol),cy=Y(s.avg);g+=`<circle cx="${cx}" cy="${cy}" r="8" fill="${c}" stroke="var(--panel)" stroke-width="2.5"/><text x="${cx+12}" y="${cy-8-k*13}" font-size="12" font-weight="800" fill="${c}">${n}</text>`});
+  svg.innerHTML=g;
+}
+const ro1=new ResizeObserver(drawFan);ro1.observe($('#fansvg'));
+const ro2=new ResizeObserver(drawFro);ro2.observe($('#frosvg'));
+
+function cur(){const w=view==='tatica'?st.T:st.S;return {w,s:stats(w,st.crise)}}
+
+function cholesky(A){const n=A.length,L=A.map(r=>r.map(()=>0));for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];L[i][j]=i===j?Math.sqrt(Math.max(s,1e-12)):s/L[j][j]}return L}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+$('#sortear').addEventListener('click',()=>{
+  const {w}=cur();const v=st.crise?VOLC:SEG.map(s=>s.v);const Lc=cholesky(st.crise?CC:CORR);
+  let P=100;const path=[100],rs=[];
+  YRS.forEach((_,t)=>{const z=SEG.map(gauss);const e=Lc.map(r=>r.reduce((a,l,k)=>a+l*z[k],0));
+    const r=w.reduce((a,wi,i)=>a+wi/100*(SEG[i].mu[t]+v[i]*e[i]),0);rs.push(r);P*=1+r/100;path.push(P)});
+  st.path=path;const an=((P/100)**(1/5)-1)*100;const ok=an>=META;
+  $('#futxt').innerHTML=`Neste futuro: ${rs.map((r,k)=>`${YRS[k]} <b class="num">${sgn(r,1,'%')}</b>`).join(' · ')}. Média de <b>${pct(an)}</b> ao ano: <b class="${ok?'up':'dn'}">${ok?'bateu a meta':'ficou abaixo da meta'}</b>.`;
+  drawFan();
+});
+
+/* etapa tática */
+function scenHTML(){
+  const s=SC[st.sc];
+  return `<div class="scen"><div class="ey">Cenário hipotético · próximos 12 meses</div><h3>${s.t}</h3><p>${s.d}</p><div class="sig">${s.sig.map(x=>`<span>${x}</span>`).join('')}</div>
+  <div class="chips">${SC.map((c,i)=>`<button class="chip ${i===st.sc?'on':''}" data-sc="${i}">${c.t}</button>`).join('')}</div></div>
+  <p class="lead" style="margin-top:0">Sua estratégica está fixada (traço escuro). Leia o cenário e desvie dentro das faixas da política. Depois, revele o que aconteceu.</p>`;
+}
+const CKL=['Tenho uma tese explícita','Defini o prazo do desvio','Sei o critério de saída'];
+function checkHTML(){const all=st.ck.every(Boolean);
+  return `<div class="ck">${CKL.map((t,i)=>`<label><input type="checkbox" data-ck="${i}" ${st.ck[i]?'checked':''}>${t}</label>`).join('')}<p class="warn">${all?'Tese, prazo e saída: a tática está bem fundamentada.':'Sem tese, prazo e saída, a tática vira palpite.'}</p></div>`}
+document.addEventListener('change',e=>{if(e.target.dataset.ck!==undefined){st.ck[+e.target.dataset.ck]=e.target.checked;$('#check').innerHTML=checkHTML()}});
+function va(scIdx,wT,wS){const sh=SC[scIdx].sh;return wT.reduce((a,w,i)=>a+(w-wS[i])/100*(SEG[i].mu[0]+sh[i]),0)}
+function tatBtns(){$('#tat-btns').innerHTML=st.rev?`<button class="btn or" id="next">Próxima rodada</button><a class="btn ghost" href="#resumo">Ver resumo</a>`:`<button class="btn or" id="revelar">Revelar o cenário</button><button class="btn ghost" id="zerar">Voltar ao alvo</button>`}
+document.addEventListener('click',e=>{
+  const id=e.target.id;
+  if(id==='revelar'){st.rev=true;const v=va(st.sc,st.T,st.S);st.rounds.push({sc:st.sc,va:v});save();render();$('#reveal').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  if(id==='zerar'){st.T=st.S.slice();render()}
+  if(id==='next'){let n;do{n=Math.floor(Math.random()*SC.length)}while(n===st.sc);st.sc=n;st.T=st.S.slice();st.rev=false;st.ck=[false,false,false];render();$('#ctrl').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(id==='copiar'){navigator.clipboard.writeText(summaryText()).then(()=>{e.target.textContent='Copiado'},()=>{e.target.textContent='Não foi possível copiar'})}
+  if(id==='recomecar'){st={...st,S:S0.slice(),T:S0.slice(),rounds:[],rev:false,preset:'eq',path:null};save();location.hash='#estrategica';render()}
+});
+function revealHTML(){
+  if(!st.rev)return '';
+  const sc=SC[st.sc];const sS=stats(st.S,!!sc.cr,sc.sh),sT=stats(st.T,!!sc.cr,sc.sh);
+  const v=sT.r26-sS.r26, base=va(5,st.T,st.S);
+  const te=volN(st.T.map((w,i)=>w-st.S[i]));
+  const all=SC.map((c,i)=>({t:c.t,v:va(i,st.T,st.S)}));const mx=Math.max(1,...all.map(a=>Math.abs(a.v)));
+  const tot=st.rounds.reduce((a,r)=>a+r.va,0),wins=st.rounds.filter(r=>r.va>0.005).length;
+  return `<div class="rv"><h3>${sc.t}: o que aconteceu</h3>
+  <div class="va num ${v>0.005?'up':v<-0.005?'dn':'eq'}">${sgn(v,2)}</div>
+  <p>Em 2026, a estratégica rende <b class="num">${pct(sS.r26)}</b> e a sua tática <b class="num">${pct(sT.r26)}</b>. São cerca de <b class="num">R$ ${f1(Math.abs(v)*10,0)} milhões</b> ${v>=0?'a mais':'a menos'} por R$ 1 bilhão investido.</p>
+  <table><thead><tr><th>Segmento</th><th>Base 2026</th><th>No cenário</th><th>Seu desvio</th></tr></thead><tbody>${SEG.map((s,i)=>`<tr><td>${s.s||s.n}</td><td class="num">${pct(s.mu[0])}</td><td class="num">${pct(s.mu[0]+sc.sh[i])}</td><td class="num">${sgn(st.T[i]-st.S[i])}</td></tr>`).join('')}</tbody></table>
+  <p style="margin-top:12px">Se o cenário não viesse e o ano seguisse o roteiro-base, a mesma tática daria <b class="num">${sgn(base,2)}</b>. Risco ativo do desvio: <b class="num">${pct(te,2)}</b> ao ano.</p>
+  <p style="margin-top:12px;font-weight:700">A mesma tática em cada cenário</p>
+  <div class="sb">${all.map(a=>{const w=Math.abs(a.v)/mx*50;return `<div class="r"><span>${a.t}</span><div class="z"><i style="${a.v>=0?'left:50%':'right:50%'};width:${w}%;background:${a.v>=0?'var(--ok)':'var(--bad)'}"></i></div><span class="num" style="text-align:right">${sgn(a.v,2,'')}</span></div>`}).join('')}</div>
+  <div class="score">Placar da tática: <b class="num">${sgn(tot,2)}</b> em ${st.rounds.length} ${st.rounds.length===1?'rodada':'rodadas'} · ${wins} com ganho</div></div>`;
+}
+
+/* resumo */
+function summaryRows(){
+  const sets=[['Carteira 1/n',CUR],['Sua estratégica',st.S],['Estratégica + tática',st.T]];
+  return sets.map(([n,w])=>({n,w,s:stats(w,st.crise)}));
+}
+function summaryText(){
+  const r=summaryRows();
+  return ['Simulador de alocação (premissas hipotéticas e carteiras ilustrativas)',...r.map(x=>`${x.n}: ${SEG.map((s,i)=>`${s.k} ${pw(x.w[i])}`).join(', ')} | retorno 2026 ${pct(x.s.r26)} | média 26-30 ${pct(x.s.avg)} | risco ${pct(x.s.vol)} | chance de meta 1a ${pct(x.s.p1,0)}, 5a ${pct(x.s.p5,0)}`),`Placar da tática: ${sgn(st.rounds.reduce((a,b)=>a+b.va,0),2)} em ${st.rounds.length} rodadas`].join('\n');
+}
+function renderSum(){
+  const r=summaryRows();const tot=st.rounds.reduce((a,b)=>a+b.va,0);
+  const row=(k,f,cls='')=>`<tr class="${cls}"><td>${k}</td>${r.map(x=>`<td class="num">${f(x)}</td>`).join('')}</tr>`;
+  $('#v-sum').innerHTML=`<div class="card"><h2>Suas carteiras lado a lado</h2><p class="lead">${st.crise?'Risco e chance de meta calculados no modo crise.':'Risco e chance de meta com as premissas normais.'} A tática considerada é a da última rodada.</p>
+  <div class="scroll"><table class="tbl"><thead><tr><th></th>${r.map(x=>`<th>${x.n}</th>`).join('')}</tr></thead><tbody>
+  ${SEG.map((s,i)=>row(`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.c};margin-right:8px"></span>${s.n}`,x=>pw(x.w[i]))).join('')}
+  ${row('Retorno esperado 2026',x=>pct(x.s.r26),'g')}${row('Média 2026–2030',x=>pct(x.s.avg))}${row('Risco (volatilidade)',x=>pct(x.s.vol))}${row('Ano ruim (1 em 20)',x=>pct(x.s.bad))}
+  ${row('Chance de meta em 2026',x=>pct(x.s.p1,0))}${row('Chance de meta 2026–2030',x=>pct(x.s.p5,0),'g')}</tbody></table></div>
+  <p class="score">Placar da tática: <b class="num">${sgn(tot,2)}</b> em ${st.rounds.length} ${st.rounds.length===1?'rodada':'rodadas'}</p>
+  <div class="btns"><button class="btn" id="copiar">Copiar resumo</button><a class="btn ghost" href="#estrategica">Ajustar a estratégica</a><button class="btn ghost" id="recomecar">Recomeçar</button></div></div>
+  <div class="fim"><b>Pronto!</b> Agora você já entende como funciona o processo estratégico e tático de alocação.</div>
+  <div class="card"><details><summary>Como o simulador calcula</summary>
+  <p>Os seis segmentos seguem a Resolução CMN nº 4.994: renda fixa, renda variável, estruturado, imobiliário, operações com participantes e exterior. Cada régua vai até o limite regulatório do segmento.</p><p>Retornos, volatilidades e correlações são premissas hipotéticas e ilustrativas, sempre em retorno real e arredondadas. A renda fixa tem volatilidade baixa porque supõe que a maior parte dos títulos é levada até o vencimento.</p><p>A chance de meta supõe retornos anuais lognormais, independentes entre anos, com rebalanceamento anual. As faixas táticas são hipotéticas, centradas na sua estratégica, e nunca passam dos limites da CMN. Sublimites por emissor ou por tipo de fundo não estão modelados. Os cenários táticos são hipotéticos.</p><p>As carteiras prontas são exemplos aleatórios, criados só para fins didáticos. Na 1/n, operações com participantes e exterior ficam nos limites da CMN (15% e 10%) e os outros quatro segmentos recebem 18,75% cada; a previdência aberta 70/30 tem 70% em renda fixa, 25% em renda variável e 5% no exterior.</p>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Segmento</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th><th>Volatilidade</th><th>Limite CMN</th><th>Faixa tática</th></tr></thead><tbody>${SEG.map(s=>`<tr><td>${s.n}</td>${s.mu.map(m=>`<td class="num">${pct(m,2)}</td>`).join('')}<td class="num">${pct(s.v)}</td><td class="num">${s.cmn}%</td><td class="num">${sgn(s.band[0],1,'')} / ${sgn(s.band[1],1,'')} p.p.</td></tr>`).join('')}</tbody></table></div>
+  </details></div>`;
+}
+
+/* render geral */
+let view='estrategica';
+function route(){view=(location.hash||'#estrategica').slice(1);if(!['estrategica','tatica','resumo'].includes(view))view='estrategica';
+  document.querySelectorAll('.steps a').forEach(a=>{if(a.dataset.step===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  render();window.scrollTo({top:0})}
+function render(){
+  const isSum=view==='resumo';
+  $('#app').hidden=isSum;$('#v-sum').hidden=!isSum;$('.mbar').style.display=isSum?'none':'';
+  if(isSum){renderSum();return}
+  $('#v-est').hidden=view!=='estrategica';$('#v-tat').hidden=view!=='tatica';
+  $('#crise').checked=st.crise;
+  document.querySelectorAll('#presets .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===st.preset));
+  paintRows('S');
+  if(view==='tatica'){$('#scen').innerHTML=scenHTML();paintRows('T');$('#check').innerHTML=checkHTML();tatBtns();$('#reveal').innerHTML=revealHTML()}
+  const {s}=cur();
+  if(view==='tatica')statCards(s,stats(st.S,st.crise),'estratégica');else statCards(s,stats(CUR,st.crise),'1/n');
+  $('#p5').innerHTML=f1(s.p5,0)+'<small>%</small>';
+  $('#p5t').textContent=`Em ${f1(s.p5,0)} de cada 100 futuros, a carteira supera 4,75% ao ano acima da inflação de 2026 a 2030${st.crise?' (modo crise)':''}.`;
+  $('#p1t').textContent=`Só em 2026: ${pct(s.p1,0)} de chance`;$('#p1b').style.width=s.p1+'%';
+  dots(s.p5);
+  $('#rc').innerHTML=SEG.map((g,i)=>{const w=cur().w[i],r=s.rc[i]*100;return `<div class="r" style="--c:${g.c}"><span>${g.s||g.n}</span><div class="bars"><div class="b w"><i style="width:${Math.max(0,w)*0.85}%"></i>${pw(w)}</div><div class="b k"><i style="width:${Math.max(0,r)*0.85}%"></i>${pct(r)}</div></div></div>`}).join('');
+  $('#m1').textContent=pct(s.r26);$('#m2').textContent=pct(s.vol);$('#m3').textContent=pct(s.p5,0);
+  if(!st.path)$('#futxt').textContent='Sorteie um caminho possível de 2026 a 2030 e veja se ele bate a meta.';
+  drawFan();drawFro();
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-go=res]')){e.preventDefault();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}});
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
